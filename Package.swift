@@ -4,8 +4,7 @@ import PackageDescription
 let package = Package(
     name: "GithubAutocompleteView",
     platforms: [
-        .iOS(.v15),
-        .macOS(.v12)
+        .iOS(.v16)
     ],
     products: [
         .library(

@@ -26,51 +26,53 @@ public final class GitHubAutocompleteService: GitHubAutocompleteServing {
         self.decoder.keyDecodingStrategy = .convertFromSnakeCase
     }
 
-    public func search(query: String, limit: Int = 50) -> AnyPublisher<[GitHubAutocompleteItem], Error> {
-        let cappedLimit = min(max(limit, 1), 50)
+    public func search(query: String, limit: Int) -> AnyPublisher<[GitHubAutocompleteItem], Error> {
+        let cappedLimit = max(limit, 1)
         let users = request(
             path: "/search/users",
             query: query,
             limit: cappedLimit,
             decodeTo: GitHubUserSearchResponse.self
         )
-        .map { response in
-            response.items.map { user in
-                GitHubAutocompleteItem(
-                    id: "user-\(user.id)",
-                    kind: .user,
-                    displayName: user.login,
-                    subtitle: "Profile",
-                    avatarURL: user.avatarUrl,
-                    htmlURL: user.htmlUrl
-                )
+            .map { response in
+                response.items
+                    .prefix(cappedLimit) // additional check if service returns too much items
+                    .map { user in
+                        GitHubAutocompleteItem(
+                            id: "user-\(user.id)",
+                            kind: .user,
+                            displayName: user.login,
+                            subtitle: "Profile",
+                            avatarURL: user.avatarUrl,
+                            htmlURL: user.htmlUrl
+                        )
+                    }
             }
-        }
-
+        
         let repositories = request(
             path: "/search/repositories",
             query: query,
             limit: cappedLimit,
             decodeTo: GitHubRepositorySearchResponse.self
         )
-        .map { response in
-            response.items.map { repository in
-                GitHubAutocompleteItem(
-                    id: "repository-\(repository.id)",
-                    kind: .repository,
-                    displayName: repository.fullName,
-                    subtitle: repository.description,
-                    avatarURL: repository.owner.avatarUrl,
-                    htmlURL: repository.htmlUrl
-                )
-            }
+            .map { response in
+                response.items
+                    .prefix(cappedLimit) // additional check if service returns too much items
+                    .map { repository in
+                        GitHubAutocompleteItem(
+                            id: "repository-\(repository.id)",
+                            kind: .repository,
+                            displayName: repository.fullName,
+                            subtitle: repository.description,
+                            avatarURL: repository.owner.avatarUrl,
+                            htmlURL: repository.htmlUrl
+                        )
+                    }
         }
 
         return Publishers.Zip(users, repositories)
             .map { users, repositories in
-                Array((users + repositories)
-                    .sortedByDisplayName()
-                    .prefix(cappedLimit))
+                (users + repositories).sortedByDisplayName()
             }
             .eraseToAnyPublisher()
     }

@@ -22,12 +22,12 @@ struct GitHubAutocompleteViewModelTests {
     }
 
     @Test
-    func searchCombinesSortsAndLimitsResults() async throws {
+    func searchEmitsResultsAndPassesRequestLimit() async throws {
         let service = MockAutocompleteService()
         service.results = [
-            item("zeta", kind: .repository),
-            item("Alpha", kind: .user),
-            item("beta", kind: .repository)
+            item("a", kind: .repository),
+            item("b", kind: .user),
+            item("c", kind: .repository)
         ]
 
         let viewModel = GitHubAutocompleteViewModel(
@@ -51,7 +51,8 @@ struct GitHubAutocompleteViewModelTests {
         }
 
         #expect(service.queries == ["swift"])
-        #expect(items.map(\.displayName) == ["Alpha", "beta"])
+        #expect(service.limits == [2])
+        #expect(items.map(\.displayName) == ["a", "b", "c"])
     }
 
     @Test
@@ -93,12 +94,12 @@ struct GitHubAutocompleteViewModelTests {
             return false
         }
 
-        guard case .error(let message) = state else {
+        guard case .error(let error) = state else {
             Issue.record("Expected error state.")
             return
         }
 
-        #expect(message == "GitHub search failed with status 403.")
+        #expect(error.message == "GitHub search failed with status 403.")
     }
 }
 
@@ -139,9 +140,11 @@ private final class MockAutocompleteService: GitHubAutocompleteServing {
     var results: [GitHubAutocompleteItem] = []
     var error: Error?
     private(set) var queries: [String] = []
+    private(set) var limits: [Int] = []
 
     func search(query: String, limit: Int) -> AnyPublisher<[GitHubAutocompleteItem], Error> {
         queries.append(query)
+        limits.append(limit)
 
         if let error {
             return Fail(error: error).eraseToAnyPublisher()

@@ -21,9 +21,7 @@ import GithubAutocompleteView
 
 struct SearchScreen: View {
     var body: some View {
-        GitHubAutocompleteView { item in
-            print("Selected:", item.displayName, item.htmlURL)
-        }
+        GitHubAutocompleteView()
         .padding()
     }
 }
@@ -34,9 +32,7 @@ You can inject a custom service for tests, previews, or authenticated GitHub req
 ```swift
 let viewModel = GitHubAutocompleteViewModel(service: MyAutocompleteService())
 
-GitHubAutocompleteView(viewModel: viewModel) { item in
-    // Open a profile or repository detail.
-}
+GitHubAutocompleteView(viewModel: viewModel)
 ```
 
 Customize the behavior with a single optional configuration:
@@ -53,47 +49,18 @@ let viewModel = GitHubAutocompleteViewModel(
 
 When no configuration is passed, the view model uses `GitHubAutocompleteViewModel.Configuration.default`.
 
-## Meaningful test snippet
+## Tests
 
-```swift
-import Testing
-
-@Test
-func rapidInputChangesUseLatestQueryOnly() async throws {
-    let service = MockAutocompleteService()
-    service.results = [item("swift", kind: .repository)]
-
-    let viewModel = GitHubAutocompleteViewModel(
-        service: service,
-        configuration: GitHubAutocompleteViewModel.Configuration(
-            minimumSearchLength: 3,
-            limit: 50,
-            debounceInterval: .milliseconds(30)
-        )
-    )
-
-    viewModel.query = "swi"
-    viewModel.query = "swif"
-    viewModel.query = "swift"
-
-    _ = try await waitForState(viewModel) {
-        if case .results = $0 { return true }
-        return false
-    }
-
-    #expect(service.queries == ["swift"])
-}
-```
-
-Run the full suite with:
+Package contains unit tests for all requirments.
+Run the full test suite with:
 
 ```sh
-swift test
+xcodebuild test -scheme GithubAutocompleteView -destination "platform=iOS Simulator,name=iPhone 17,OS=latest"
 ```
 
 ## Demo app
 
-Open the one-screen iOS demo app in Xcode:
+For manuall test open the one-screen iOS demo app in Xcode:
 
 ```sh
 open Examples/GitHubAutocompleteDemo/GitHubAutocompleteDemo.xcodeproj

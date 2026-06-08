@@ -1,30 +1,23 @@
 import SwiftUI
 
 public struct GitHubAutocompleteView: View {
-    
     @StateObject private var viewModel: GitHubAutocompleteViewModel
-    
     private let placeholder: String
-    private let onSelect: (GitHubAutocompleteItem) -> Void
 
     public init(
         placeholder: String = "Search GitHub",
-        viewModel: @autoclosure @escaping () -> GitHubAutocompleteViewModel = GitHubAutocompleteViewModel(),
-        onSelect: @escaping (GitHubAutocompleteItem) -> Void
+        viewModel: @autoclosure @escaping () -> GitHubAutocompleteViewModel = GitHubAutocompleteViewModel()
     ) {
         self.placeholder = placeholder
         self._viewModel = StateObject(wrappedValue: viewModel())
-        self.onSelect = onSelect
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             TextField(placeholder, text: $viewModel.query)
                 .textFieldStyle(.roundedBorder)
-                #if os(iOS)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-                #endif
 
             content
         }
@@ -46,20 +39,15 @@ public struct GitHubAutocompleteView: View {
             Text("No results found")
                 .foregroundStyle(.secondary)
                 .padding(.vertical, 8)
-        case .error(let message):
-            Text(message)
+        case .error(let error):
+            Text(error.message)
                 .foregroundStyle(.red)
                 .padding(.vertical, 8)
         case .results(let items):
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
+                LazyVStack(alignment: .leading) {
                     ForEach(items) { item in
-                        Button {
-                            onSelect(item)
-                        } label: {
-                            GitHubAutocompleteRow(item: item)
-                        }
-                        .buttonStyle(.plain)
+                        GitHubAutocompleteRow(item: item)
 
                         Divider()
                     }
